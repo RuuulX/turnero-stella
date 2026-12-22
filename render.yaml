@@ -1,0 +1,26 @@
+# Blueprint de despliegue para Render (https://render.com)
+#
+# Qué es esto: GitHub solo GUARDA tu código, no lo ejecuta — por eso al
+# subirlo ahí solo ves el README. Este archivo le dice a Render (un
+# hosting gratuito que sí ejecuta Node.js) cómo instalar y arrancar el
+# sistema automáticamente, apenas conectes tu repositorio de GitHub.
+#
+# Cómo usarlo: entra a render.com -> New -> Blueprint -> selecciona este
+# repositorio de GitHub. Render leerá este archivo solo y configurará todo.
+
+services:
+  - type: web
+    name: stella-maris
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SEED_RUUULX_PASS
+        value: RJ7IL043A
+      - key: SEED_DIRECTOR_PASS
+        value: StellaDir2026
+      - key: SEED_RECEPCION_PASS
+        value: Recepcion2026

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turnos en Sala - Stella Maris</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%); font-family: 'Segoe UI', sans-serif; min-height: 100vh; padding: 20px; }
+        .pantalla-sala { max-width: 650px; margin: 0 auto; }
+        .contenedor-flex { max-width: 1100px; margin: 0 auto; display: flex; gap: 25px; align-items: flex-start; flex-wrap: wrap; }
+        .col-turnos { flex: 1 1 500px; max-width: 650px; }
+        .col-publicidad { flex: 1 1 380px; max-width: 420px; }
+        .logo { text-align: center; margin-bottom: 15px; }
+        .logo h1 { color: #0a2540; font-weight: 900; font-size: 2.2rem; margin-bottom: 0; letter-spacing: 1px; }
+        .logo p { color: #0a2540; font-size: 0.75rem; letter-spacing: 2px; margin-bottom: 0; }
+        .barra-fecha { background: #fff; border-radius: 15px; padding: 10px 20px; display: flex; justify-content: center; align-items: center; gap: 20px; font-weight: bold; color: #0a2540; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 20px; font-size: 1.1rem; }
+        .panel-turno { background: linear-gradient(180deg, #0a3d91 0%, #0a58ca 100%); border-radius: 25px; padding: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+        .panel-header { color: #fff; text-align: center; font-size: 1.8rem; font-weight: 800; letter-spacing: 2px; padding: 5px 0 10px 0; }
+        .panel-body { background: #e8f4fc; border-radius: 20px; padding: 20px; text-align: center; }
+        .panel-body h2 { color: #0a2540; font-weight: 800; font-size: 1.5rem; margin-bottom: 10px; }
+        .turno-grande { background: linear-gradient(180deg, #cfe8ff 0%, #a8d5ff 100%); border-radius: 18px; color: #0a2540; font-size: 9rem; font-weight: 900; line-height: 1; padding: 20px 0; }
+        .proximos { background: #fff; border-radius: 20px; padding: 20px; margin-top: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .proximos h3 { color: #0a2540; font-weight: 800; text-align: center; margin-bottom: 15px; }
+        .fila-proximos { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e0e0e0; }
+        .fila-proximos:last-child { border-bottom: none; }
+        .etiqueta-tipo { font-weight: 700; color: #0a2540; font-size: 1rem; }
+        .badges { display: flex; gap: 8px; }
+        .badge-turno { background: #d6ecff; color: #0a2540; font-weight: 800; font-size: 1.2rem; padding: 6px 14px; border-radius: 12px; }
+        .badge-turno.sin-cita { background: #d4f5e9; }
+
+        /* ---- Publicidad ---- */
+        .panel-publicidad {
+            background: #0a2540; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            min-height: 420px; display: flex; flex-direction: column;
+        }
+        .publicidad-header { color: #fff; text-align: center; font-weight: 800; letter-spacing: 1px; padding: 12px 0; font-size: 0.95rem; background: rgba(255,255,255,0.08); }
+        .publicidad-slide { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 18px; text-align: center; animation: fadeIn 0.5s ease; }
+        .publicidad-slide.activa { display: flex; }
+        .publicidad-slide img { max-width: 100%; max-height: 380px; border-radius: 12px; object-fit: contain; }
+        .publicidad-slide .texto-anuncio { color: #fff; font-size: 1.3rem; font-weight: 700; line-height: 1.4; }
+        .publicidad-vacia { color: rgba(255,255,255,0.6); text-align: center; padding: 40px 20px; font-size: 0.95rem; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+<div class="contenedor-flex">
+    <div class="col-turnos pantalla-sala">
+        <div class="logo"><h1>✚ STELLA MARIS</h1><p>CENTRO DE ESPECIALIDADES MÉDICAS</p></div>
+        <div class="barra-fecha">
+            <span>📅 <span id="sala-fecha">--</span></span><span>|</span><span>🕒 <span id="sala-hora">--</span></span>
+        </div>
+        <div class="panel-turno">
+            <div class="panel-header">EN TURNO</div>
+            <div class="panel-body">
+                <h2>📅 CON CITA</h2>
+                <div class="turno-grande" id="sala-turno-actual">--</div>
+            </div>
+        </div>
+        <div class="proximos">
+            <h3>PRÓXIMOS TURNOS</h3>
+            <div class="fila-proximos">
+                <div class="etiqueta-tipo">📅 CON CITA</div>
+                <div class="badges" id="sala-proximos-cita"></div>
+            </div>
+            <div class="fila-proximos">
+                <div class="etiqueta-tipo">👥 SIN CITA</div>
+                <div class="badges" id="sala-proximos-sin-cita"></div>
+            </div>
+        </div>
+        <div class="text-center mt-4">
+            <a href="index.html" class="btn btn-outline-primary">← Ir a Solicitar Turno</a>
+        </div>
+    </div>
+
+    <div class="col-publicidad">
+        <div class="panel-publicidad">
+            <div class="publicidad-header">AVISOS Y PROMOCIONES</div>
+            <div id="publicidad-contenedor" style="flex:1; display:flex; flex-direction: column;">
+                <div class="publicidad-vacia">Sin anuncios publicados.<br>Puedes agregarlos desde el panel de administración.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Todo se consulta ahora a la API central (server.js + SQL), en vez de
+    // localStorage, para que esta pantalla muestre siempre los mismos datos
+    // que recepción, sin importar en qué equipo de la red esté abierta.
+    async function cargarTurnos() {
+        // /api/sala es público y nunca expone folios ni datos de pacientes:
+        // solo los números de turno, que es lo único que debe verse en sala.
+        const res = await fetch('/api/sala');
+        const sala = await res.json();
+        document.getElementById('sala-turno-actual').innerText = sala.actual || '--';
+        document.getElementById('sala-proximos-cita').innerHTML = sala.proximosCita.length ? sala.proximosCita.map(t => `<span class="badge-turno">${t}</span>`).join('') : '<span class="text-muted">—</span>';
+        document.getElementById('sala-proximos-sin-cita').innerHTML = sala.proximosSinCita.length ? sala.proximosSinCita.map(t => `<span class="badge-turno sin-cita">${t}</span>`).join('') : '<span class="text-muted">—</span>';
+    }
+
+    function actualizarReloj() {
+        const ahora = new Date();
+        document.getElementById('sala-fecha').innerText = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+        document.getElementById('sala-hora').innerText = ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // ---- Carrusel de publicidad ----
+    let anuncios = [];
+    let indiceAnuncio = 0;
+    let temporizadorAnuncio = null;
+
+    async function cargarPublicidad() {
+        const res = await fetch('/api/publicidad');
+        const nuevos = await res.json();
+        // Solo se re-renderiza si cambió algo, para no cortar la animación constantemente
+        if (JSON.stringify(nuevos) === JSON.stringify(anuncios)) return;
+        anuncios = nuevos;
+        indiceAnuncio = 0;
+        renderizarPublicidad();
+    }
+
+    function renderizarPublicidad() {
+        const cont = document.getElementById('publicidad-contenedor');
+        clearTimeout(temporizadorAnuncio);
+        if (!anuncios.length) {
+            cont.innerHTML = '<div class="publicidad-vacia">Sin anuncios publicados.<br>Puedes agregarlos desde el panel de administración.</div>';
+            return;
+        }
+        cont.innerHTML = anuncios.map((a, i) => `
+            <div class="publicidad-slide ${i === 0 ? 'activa' : ''}" data-i="${i}">
+                ${a.tipo === 'imagen'
+                    ? `<img src="${a.contenido}" alt="${a.titulo || ''}">`
+                    : `<div class="texto-anuncio">${a.contenido}</div>`}
+            </div>
+        `).join('');
+        programarSiguienteAnuncio();
+    }
+
+    function programarSiguienteAnuncio() {
+        if (anuncios.length <= 1) return;
+        const actual = anuncios[indiceAnuncio];
+        const duracionMs = (actual.duracion_segundos || 8) * 1000;
+        temporizadorAnuncio = setTimeout(() => {
+            const slides = document.querySelectorAll('.publicidad-slide');
+            slides[indiceAnuncio].classList.remove('activa');
+            indiceAnuncio = (indiceAnuncio + 1) % anuncios.length;
+            slides[indiceAnuncio].classList.add('activa');
+            programarSiguienteAnuncio();
+        }, duracionMs);
+    }
+
+    async function refrescarTodo() {
+        await Promise.all([cargarTurnos(), cargarPublicidad()]);
+        actualizarReloj();
+    }
+
+    window.onload = () => {
+        refrescarTodo();
+        setInterval(actualizarReloj, 1000);
+        setInterval(cargarTurnos, 1200);      // turnos: casi en tiempo real, se refleja apenas recepción da "Siguiente" o "Atender"
+        setInterval(cargarPublicidad, 10000);  // publicidad: revisa cambios cada 10s
+    };
+</script>
+</body>
+</html>

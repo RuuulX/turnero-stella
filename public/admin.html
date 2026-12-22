@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Turnos - Admin | Stella Maris</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { background: #f8f9fa; font-family: 'Inter', sans-serif; }
+        .header { background: #fff; padding: 15px; border-bottom: 3px solid #0a3d91; text-align: center; position: relative; }
+        .sesion-info { position: absolute; top: 18px; right: 20px; font-size: 0.85rem; }
+        .turno-actual {
+            background: #e8f4fc; border: 2px solid #1a73e8; border-radius: 15px; padding: 20px;
+            margin: 20px 0; display: flex; justify-content: space-between; align-items: center;
+        }
+        .turno-num { font-size: 50px; font-weight: bold; color: #0a2540; }
+        .table th { background: #0a3d91; color: white; }
+        .btn-atender { background: #fff; border: 1px solid #0a3d91; color: #0a3d91; }
+        .btn-atendiendo { background: #0a3d91; color: #fff; border: 1px solid #0a3d91; }
+        .btn-siguiente { background: #198754; color: #fff; font-weight: 700; padding: 14px 30px; font-size: 1.1rem; border-radius: 14px; border: none; }
+        .nav-tabs .nav-link.active { font-weight: 700; color: #0a3d91; }
+        .anuncio-card { border: 1px solid #dee2e6; border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center; background: #fff; }
+        .anuncio-card img { width: 90px; height: 60px; object-fit: cover; border-radius: 8px; }
+        .anuncio-card .texto-preview { width: 90px; height: 60px; background: #0a2540; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; border-radius: 8px; padding: 4px; text-align: center; }
+        .badge-inactivo { background: #ccc; }
+        #login-wrapper { max-width: 380px; margin: 80px auto; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<!-- ======================= LOGIN ======================= -->
+<div id="login-wrapper">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white text-center"><h5 class="mb-0">🏥 Stella Maris · Acceso</h5></div>
+        <div class="card-body p-4">
+            <div id="msg-login"></div>
+            <form onsubmit="iniciarSesion(event)">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Usuario</label>
+                    <input type="text" id="login-usuario" class="form-control" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Contraseña</label>
+                    <input type="password" id="login-password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Ingresar</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ======================= PANEL (tras iniciar sesión) ======================= -->
+<div id="panel-wrapper" class="hidden">
+    <div class="header">
+        <h3>🏥 STELLA MARIS | CONTROL DE TURNOS</h3>
+        <p id="fecha-hora" class="mb-0 text-muted"></p>
+        <div class="sesion-info">
+            <span id="sesion-usuario" class="me-2"></span>
+            <button class="btn btn-sm btn-outline-danger" onclick="cerrarSesion()">Salir</button>
+        </div>
+    </div>
+    <div class="container mt-3 mb-5">
+
+        <ul class="nav nav-tabs mb-3" role="tablist" id="nav-tabs">
+            <li class="nav-item d-none" data-rol-tab="turnos"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-turnos">🎫 Turnos</button></li>
+            <li class="nav-item d-none" data-rol-tab="publicidad"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-publicidad">📢 Publicidad</button></li>
+            <li class="nav-item d-none" data-rol-tab="accesos"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-accesos">🔐 Accesos</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- =================== TAB TURNOS (recepcion / superadmin) =================== -->
+            <div class="tab-pane fade" id="tab-turnos">
+                <div class="turno-actual">
+                    <div><h4>TURNO ACTUAL</h4></div>
+                    <div class="turno-num" id="turno-actual">--</div>
+                    <div><span class="badge bg-primary p-2">EN RECEPCIÓN</span></div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <button class="btn-siguiente" onclick="atenderSiguiente()">▶ Atender siguiente</button>
+                    <a href="/api/admin/turnos/exportar" class="btn btn-success btn-sm">⬇️ Exportar Excel (.xlsx)</a>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="fw-bold">Registrar llegada con cita</h6>
+                        <div id="msg-cita"></div>
+                        <form class="row g-2" onsubmit="registrarCita(event)">
+                            <div class="col-md-8">
+                                <input type="text" id="cita-folio" class="form-control" placeholder="N.º de folio del paciente (ej. CM-048732)" required>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="submit" class="btn btn-primary w-100">Generar turno (A#)</button>
+                            </div>
+                        </form>
+                        <div class="form-text">Los pacientes sin cita generan su turno (B#) ellos mismos desde la página de inicio.</div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered text-center align-middle">
+                        <thead><tr><th>TURNO</th><th>TIPO</th><th>FOLIO</th><th>HORA</th><th>ACCIÓN</th></tr></thead>
+                        <tbody id="tabla-turnos"></tbody>
+                    </table>
+                </div>
+                <div class="text-center mt-3">
+                    <a href="index.html" class="btn btn-outline-secondary">← Ir a Solicitar Turno</a>
+                    <a href="pantalla.html" class="btn btn-outline-primary">🖥️ Ver Pantalla de Sala</a>
+                </div>
+            </div>
+
+            <!-- =================== TAB PUBLICIDAD (director / superadmin) =================== -->
+            <div class="tab-pane fade" id="tab-publicidad">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white fw-bold">Agregar anuncio</div>
+                    <div class="card-body">
+                        <div id="msg-publicidad"></div>
+                        <form onsubmit="crearAnuncio(event)">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Tipo</label>
+                                    <select id="pub-tipo" class="form-select" onchange="cambiarTipoAnuncio()">
+                                        <option value="imagen">Imagen</option>
+                                        <option value="texto">Texto / Aviso</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Título (opcional)</label>
+                                    <input type="text" id="pub-titulo" class="form-control" placeholder="Ej. Promoción diciembre">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Duración (segundos)</label>
+                                    <input type="number" id="pub-duracion" class="form-control" value="8" min="3" max="120">
+                                </div>
+                                <div class="col-12" id="campo-imagen">
+                                    <label class="form-label fw-semibold">Imagen</label>
+                                    <input type="file" id="pub-archivo" class="form-control" accept="image/*">
+                                    <div class="form-text">Se guarda automáticamente en la base de datos del sistema (local o en la nube, según dónde esté instalado) y se mostrará en la pantalla de sala de espera.</div>
+                                </div>
+                                <div class="col-12 d-none" id="campo-texto">
+                                    <label class="form-label fw-semibold">Texto del aviso</label>
+                                    <textarea id="pub-texto" class="form-control" rows="2" placeholder="Ej. Recuerda traer tu identificación oficial"></textarea>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary mt-3">➕ Publicar anuncio</button>
+                        </form>
+                    </div>
+                </div>
+
+                <h5 class="fw-bold mb-3">Anuncios actuales</h5>
+                <div id="lista-anuncios"></div>
+            </div>
+
+            <!-- =================== TAB ACCESOS (solo superadmin / RuuulX) =================== -->
+            <div class="tab-pane fade" id="tab-accesos">
+                <div class="card">
+                    <div class="card-header bg-primary text-white fw-bold">Cambiar contraseña de un usuario</div>
+                    <div class="card-body">
+                        <div id="msg-accesos"></div>
+                        <form class="row g-3" onsubmit="cambiarPassword(event)">
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold">Usuario</label>
+                                <select id="acc-usuario" class="form-select"></select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold">Nueva contraseña</label>
+                                <input type="text" id="acc-password" class="form-control" minlength="6" required>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary w-100">Guardar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Todo contra la API central (server.js + base de datos SQL local),
+    // protegida ahora por sesión de usuario con 3 roles fijos:
+    //   superadmin (RuuulX)  -> ve y controla todo (turnos, publicidad, accesos)
+    //   director   (Director)-> solo publicidad
+    //   recepcion  (recepcion)-> solo turnos
+    let miRol = null;
+
+    async function api(path, options) {
+        const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', ...options });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Error de conexión con el servidor.');
+        return data;
+    }
+
+    // ---------------- LOGIN / SESIÓN ----------------
+    async function iniciarSesion(e) {
+        e.preventDefault();
+        const usuario = document.getElementById('login-usuario').value.trim();
+        const password = document.getElementById('login-password').value;
+        try {
+            const sesion = await api('/api/staff/login', { method: 'POST', body: JSON.stringify({ usuario, password }) });
+            activarPanel(sesion);
+        } catch (err) {
+            document.getElementById('msg-login').innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        }
+    }
+
+    async function cerrarSesion() {
+        await api('/api/staff/logout', { method: 'POST' });
+        location.reload();
+    }
+
+    function activarPanel(sesion) {
+        miRol = sesion.rol;
+        document.getElementById('login-wrapper').classList.add('hidden');
+        document.getElementById('panel-wrapper').classList.remove('hidden');
+        document.getElementById('sesion-usuario').innerText = `${sesion.usuario} (${etiquetaRol(sesion.rol)})`;
+
+        // Mostrar solo las pestañas que corresponden al rol
+        const permisos = {
+            superadmin: ['turnos', 'publicidad', 'accesos'],
+            director: ['publicidad'],
+            recepcion: ['turnos'],
+        }[sesion.rol] || [];
+
+        document.querySelectorAll('#nav-tabs [data-rol-tab]').forEach(li => {
+            const permitido = permisos.includes(li.dataset.rolTab);
+            li.classList.toggle('d-none', !permitido);
+        });
+        // Activar la primera pestaña permitida
+        const primerBoton = document.querySelector(`#nav-tabs [data-rol-tab="${permisos[0]}"] button`);
+        if (primerBoton) new bootstrap.Tab(primerBoton).show();
+
+        if (permisos.includes('turnos')) { renderAdmin(); setInterval(renderAdmin, 3000); }
+        if (permisos.includes('publicidad')) { cambiarTipoAnuncio(); cargarAnuncios(); }
+        if (permisos.includes('accesos')) { cargarListaStaff(); }
+    }
+
+    function etiquetaRol(rol) {
+        return { superadmin: 'control total', director: 'publicidad', recepcion: 'recepción' }[rol] || rol;
+    }
+
+    // ---------------- TURNOS (recepcion / superadmin) ----------------
+    async function renderAdmin() {
+        let turnos;
+        try { turnos = await api('/api/turnos'); } catch (err) { return; }
+        const actual = turnos.find(t => t.estado === 'ATENDIENDO');
+        document.getElementById('turno-actual').innerText = actual ? actual.turno : '--';
+        const now = new Date();
+        document.getElementById('fecha-hora').innerText = now.toLocaleDateString('es-MX', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }) + ' | ' + now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+        const tbody = document.getElementById('tabla-turnos');
+        tbody.innerHTML = '';
+        turnos.forEach(t => {
+            const tr = document.createElement('tr');
+            if (t.estado === 'ATENDIENDO') tr.classList.add('table-primary');
+            tr.innerHTML = '<td><strong>' + t.turno + '</strong></td><td>' + t.tipo + '</td><td>' + t.folio + '</td><td>' + t.hora + '</td><td>' +
+                (t.estado === 'ATENDIENDO' ? '<span class="btn btn-atendiendo btn-sm w-100">ATENDIENDO</span>' : '<button class="btn btn-atender btn-sm w-100" onclick="atenderTurno(' + t.id + ')">ATENDER</button>') + '</td>';
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function atenderTurno(id) {
+        await api(`/api/turnos/${id}/atender`, { method: 'POST' });
+        renderAdmin();
+    }
+
+    async function atenderSiguiente() {
+        try {
+            await api('/api/admin/turnos/siguiente', { method: 'POST' });
+            renderAdmin();
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    async function registrarCita(e) {
+        e.preventDefault();
+        const msg = document.getElementById('msg-cita');
+        const folio = document.getElementById('cita-folio').value.trim();
+        try {
+            const turno = await api('/api/admin/turnos/cita', { method: 'POST', body: JSON.stringify({ folio }) });
+            msg.innerHTML = `<div class="alert alert-success">Turno <strong>${turno.turno}</strong> generado para el folio ${turno.folio}.</div>`;
+            document.getElementById('cita-folio').value = '';
+            renderAdmin();
+        } catch (err) {
+            msg.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        }
+    }
+
+    // ---------------- PUBLICIDAD (director / superadmin) ----------------
+    function cambiarTipoAnuncio() {
+        const tipo = document.getElementById('pub-tipo').value;
+        document.getElementById('campo-imagen').classList.toggle('d-none', tipo !== 'imagen');
+        document.getElementById('campo-texto').classList.toggle('d-none', tipo !== 'texto');
+    }
+
+    function archivoABase64(archivo) {
+        return new Promise((resolve, reject) => {
+            const lector = new FileReader();
+            lector.onload = () => resolve(lector.result);
+            lector.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+            lector.readAsDataURL(archivo);
+        });
+    }
+
+    async function crearAnuncio(e) {
+        e.preventDefault();
+        const msg = document.getElementById('msg-publicidad');
+        msg.innerHTML = '';
+        const tipo = document.getElementById('pub-tipo').value;
+        const titulo = document.getElementById('pub-titulo').value.trim();
+        const duracion_segundos = Number(document.getElementById('pub-duracion').value) || 8;
+        try {
+            let contenido;
+            if (tipo === 'imagen') {
+                const archivo = document.getElementById('pub-archivo').files[0];
+                if (!archivo) throw new Error('Selecciona una imagen.');
+                contenido = await archivoABase64(archivo);
+            } else {
+                contenido = document.getElementById('pub-texto').value.trim();
+                if (!contenido) throw new Error('Escribe el texto del aviso.');
+            }
+            await api('/api/admin/publicidad', {
+                method: 'POST',
+                body: JSON.stringify({ tipo, titulo, contenido, duracion_segundos }),
+            });
+            e.target.reset();
+            cambiarTipoAnuncio();
+            msg.innerHTML = '<div class="alert alert-success">Anuncio publicado y guardado.</div>';
+            cargarAnuncios();
+        } catch (err) {
+            msg.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        }
+    }
+
+    async function cargarAnuncios() {
+        const anuncios = await api('/api/admin/publicidad');
+        const cont = document.getElementById('lista-anuncios');
+        if (!anuncios.length) {
+            cont.innerHTML = '<p class="text-muted">Aún no hay anuncios.</p>';
+            return;
+        }
+        cont.innerHTML = anuncios.map(a => `
+            <div class="anuncio-card">
+                ${a.tipo === 'imagen'
+                    ? `<img src="${a.contenido}" alt="">`
+                    : `<div class="texto-preview">${a.contenido.slice(0, 60)}</div>`}
+                <div class="flex-grow-1">
+                    <div class="fw-bold">${a.titulo || '(sin título)'} ${a.activo ? '' : '<span class="badge badge-inactivo">inactivo</span>'}</div>
+                    <div class="text-muted small">${a.tipo} · ${a.duracion_segundos}s</div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-secondary" onclick="alternarAnuncio(${a.id}, ${a.activo ? 0 : 1})">${a.activo ? 'Ocultar' : 'Mostrar'}</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="borrarAnuncio(${a.id})">Eliminar</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function alternarAnuncio(id, activo) {
+        await api(`/api/admin/publicidad/${id}`, { method: 'PUT', body: JSON.stringify({ activo }) });
+        cargarAnuncios();
+    }
+
+    async function borrarAnuncio(id) {
+        if (!confirm('¿Eliminar este anuncio?')) return;
+        await api(`/api/admin/publicidad/${id}`, { method: 'DELETE' });
+        cargarAnuncios();
+    }
+
+    // ---------------- ACCESOS (solo superadmin) ----------------
+    async function cargarListaStaff() {
+        const lista = await api('/api/admin/staff');
+        const select = document.getElementById('acc-usuario');
+        select.innerHTML = lista.map(u => `<option value="${u.usuario}">${u.usuario} (${etiquetaRol(u.rol)})</option>`).join('');
+    }
+
+    async function cambiarPassword(e) {
+        e.preventDefault();
+        const msg = document.getElementById('msg-accesos');
+        const usuario = document.getElementById('acc-usuario').value;
+        const password = document.getElementById('acc-password').value;
+        try {
+            await api(`/api/admin/staff/${encodeURIComponent(usuario)}/password`, { method: 'PUT', body: JSON.stringify({ password }) });
+            msg.innerHTML = `<div class="alert alert-success">Contraseña de <strong>${usuario}</strong> actualizada.</div>`;
+            document.getElementById('acc-password').value = '';
+        } catch (err) {
+            msg.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        }
+    }
+
+    // ---------------- Arranque: ¿ya hay sesión activa? ----------------
+    window.onload = async () => {
+        try {
+            const sesion = await api('/api/staff/me');
+            activarPanel(sesion);
+        } catch (err) {
+            // No hay sesión: se queda en la pantalla de login
+        }
+    };
+</script>
+</body>
+</html>

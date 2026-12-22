@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stella Maris - Solicitar Turno</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --azul-oscuro: #0a2540; --azul-primario: #0a3d91; --azul-brillante: #1a73e8;
+            --azul-claro: #e8f4fc; --transicion: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: radial-gradient(circle at 20% 20%, #dbeafe 0%, #f0f9ff 40%, #ffffff 100%);
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            min-height: 100vh; color: var(--azul-oscuro);
+        }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .vista { animation: fadeInUp 0.45s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hidden { display: none !important; }
+        .logo-header { text-align: center; padding: 18px 0 12px 0; }
+        .logo-header h1 { color: var(--azul-oscuro); font-weight: 900; letter-spacing: 1.5px; font-size: 1.9rem; margin-bottom: 2px; }
+        .logo-header h1 span { color: var(--azul-brillante); }
+        .logo-header p { color: var(--azul-oscuro); font-size: 0.68rem; letter-spacing: 2.5px; opacity: 0.8; margin: 0; }
+        .titulo { color: var(--azul-primario); font-weight: 800; }
+        .card-opcion {
+            background: linear-gradient(145deg, #ffffff 0%, #e8f4fc 100%);
+            border: 2px solid #bfe0ff; border-radius: 22px; padding: 32px 22px; text-align: center;
+            transition: var(--transicion); cursor: pointer; color: var(--azul-oscuro); display: block;
+            height: 100%; box-shadow: 0 6px 18px rgba(10, 61, 145, 0.06);
+        }
+        .card-opcion:hover { transform: translateY(-6px) scale(1.02); border-color: var(--azul-brillante); box-shadow: 0 14px 30px rgba(10, 61, 145, 0.15); }
+        .card-opcion h3, .card-opcion h4 { font-weight: 800; font-size: 1.25rem; }
+        .card-opcion p { color: #4b6a8a; font-size: 0.92rem; margin: 6px 0 0; }
+        .turno-box {
+            background: linear-gradient(135deg, #1a73e8, #0a3d91); color: white; padding: 35px 80px;
+            border-radius: 28px; display: inline-block; font-size: 6rem; font-weight: 900;
+            box-shadow: 0 18px 40px rgba(10, 61, 145, 0.35); letter-spacing: -2px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1a73e8, #0a3d91); border: none; font-weight: 700;
+            padding: 12px 20px; border-radius: 14px; transition: var(--transicion);
+            box-shadow: 0 6px 16px rgba(10, 61, 145, 0.25);
+        }
+        .btn-primary:hover { transform: translateY(-2px); }
+        .btn-outline-primary, .btn-outline-secondary { border-radius: 14px; font-weight: 600; }
+        .nav-usuario { position: absolute; top: 18px; right: 20px; z-index: 10; }
+        .nav-usuario .btn { font-size: 0.8rem; padding: 7px 14px; border-radius: 12px; }
+        .form-control, .input-group-text { border-radius: 14px !important; border: 1.5px solid #cfe3f8; padding: 12px 16px; }
+        .card { border-radius: 22px; border: none; overflow: hidden; }
+    </style>
+</head>
+<body>
+<div class="container mt-2 mb-5 position-relative">
+    <div class="nav-usuario"><span id="nav-usuario"></span></div>
+    <div class="logo-header">
+        <h1><span>✚</span> STELLA MARIS</h1>
+        <p>CENTRO DE ESPECIALIDADES MÉDICAS</p>
+    </div>
+
+    <!-- VISTA: SELECCIÓN -->
+    <div id="vista-index" class="vista">
+        <h2 class="text-center titulo mb-4">Seleccione su turno</h2>
+        <div class="row justify-content-center">
+            <div class="col-md-5 mb-3">
+                <div class="card-opcion" onclick="mostrarVista('vista-con-cita')">
+                    <h3>📅 Turno con cita</h3>
+                    <p>Ya tengo una cita programada</p>
+                </div>
+            </div>
+            <div class="col-md-5 mb-3">
+                <div class="card-opcion" onclick="mostrarVista('vista-sin-cita')">
+                    <h3>👥 Turno sin cita</h3>
+                    <p>Llegada espontánea</p>
+                </div>
+            </div>
+        </div>
+        <div class="text-center mt-3">
+            <a href="pantalla.html" class="btn btn-outline-primary">🖥️ Ver Pantalla de Sala</a>
+        </div>
+    </div>
+
+    <!-- VISTA: REGISTRO -->
+    <div id="vista-registro" class="vista hidden">
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white text-center"><h4 class="mb-0">Registro de Paciente</h4></div>
+                    <div class="card-body p-4">
+                        <div id="msg-registro"></div>
+                        <form onsubmit="registrarUsuario(event)">
+                            <div class="mb-3"><label class="form-label fw-semibold">Nombre Completo</label><input type="text" id="reg-nombre" class="form-control" required></div>
+                            <div class="mb-3"><label class="form-label fw-semibold">Correo Electrónico</label><input type="email" id="reg-email" class="form-control" required></div>
+                            <div class="mb-3"><label class="form-label fw-semibold">Contraseña</label><input type="password" id="reg-password" class="form-control" required></div>
+                            <button type="submit" class="btn btn-primary w-100">Registrarse</button>
+                        </form>
+                        <div class="mt-3 text-center"><a href="#" onclick="mostrarVista('vista-login')">¿Ya tienes cuenta? Inicia sesión</a></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA: LOGIN -->
+    <div id="vista-login" class="vista hidden">
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white text-center"><h4 class="mb-0">Iniciar Sesión</h4></div>
+                    <div class="card-body p-4">
+                        <div id="msg-login"></div>
+                        <form onsubmit="loginUsuario(event)">
+                            <div class="mb-3"><label class="form-label fw-semibold">Correo Electrónico</label><input type="email" id="login-email" class="form-control" required></div>
+                            <div class="mb-3"><label class="form-label fw-semibold">Contraseña</label><input type="password" id="login-password" class="form-control" required></div>
+                            <button type="submit" class="btn btn-primary w-100">Ingresar</button>
+                        </form>
+                        <div class="mt-3 text-center"><a href="#" onclick="mostrarVista('vista-registro')">Crear cuenta nueva</a></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA: CON CITA -->
+    <div id="vista-con-cita" class="vista hidden text-center">
+        <div style="font-size: 72px;">📅</div>
+        <h2 class="titulo mb-4">Introduzca su número de folio</h2>
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div id="msg-folio"></div>
+                <form onsubmit="consultarFolio(event)">
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">🎫</span>
+                        <input type="text" id="input-folio" class="form-control form-control-lg" placeholder="N.º de folio (ej. CM-048732)" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Continuar →</button>
+                </form>
+                <button class="btn btn-outline-secondary mt-3" onclick="mostrarVista('vista-index')">← Regresar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA: SIN CITA -->
+    <div id="vista-sin-cita" class="vista hidden">
+        <div class="text-center mb-4">
+            <div style="font-size: 64px;">👥</div>
+            <h2 class="titulo">Turno sin cita</h2>
+            <p class="text-muted">Seleccione una opción</p>
+        </div>
+        <div class="row justify-content-center">
+            <div class="col-md-5 mb-3">
+                <div class="card-opcion" onclick="solicitarInfo()"><h4>📄 Solicitar Información / Cotización</h4></div>
+            </div>
+            <div class="col-md-5 mb-3">
+                <div class="card-opcion" onclick="generarTurnoSinCita()"><h4>📅 Cita</h4></div>
+            </div>
+        </div>
+        <div class="text-center mt-3">
+            <button class="btn btn-outline-secondary" onclick="mostrarVista('vista-index')">← Regresar</button>
+        </div>
+    </div>
+
+    <!-- VISTA: TURNO ASIGNADO -->
+    <div id="vista-turno" class="vista hidden text-center">
+        <div style="font-size: 56px;">📅</div>
+        <h2 class="titulo mt-2">Su turno es:</h2>
+        <div class="my-4"><div class="turno-box" id="turno-box-texto">A1</div></div>
+        <p class="lead" id="turno-detalle"></p>
+        <div class="d-flex justify-content-center gap-2 mt-3">
+            <a href="pantalla.html" class="btn btn-outline-primary">Ver Pantalla de Sala</a>
+            <button class="btn btn-outline-secondary" onclick="mostrarVista('vista-index')">Volver al inicio</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // La sesión del paciente (quién inició sesión EN ESTE equipo/navegador)
+    // sigue guardándose localmente con localStorage: es información de un
+    // solo dispositivo y no necesita viajar a la base de datos central.
+    // Los TURNOS en cambio ahora viven en el servidor (API + SQL), para que
+    // recepción, la pantalla de sala y este formulario vean siempre lo mismo.
+    const SESION_KEY = 'sm_sesion';
+    function getSesion() { return JSON.parse(localStorage.getItem(SESION_KEY) || 'null'); }
+    function setSesion(data) { localStorage.setItem(SESION_KEY, JSON.stringify(data)); }
+
+    async function api(path, options) {
+        const res = await fetch(path, {
+            headers: { 'Content-Type': 'application/json' },
+            ...options,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Error de conexión con el servidor.');
+        return data;
+    }
+
+    function mostrarVista(idVista) {
+        document.querySelectorAll('.vista').forEach(v => v.classList.add('hidden'));
+        document.getElementById(idVista).classList.remove('hidden');
+        if (idVista === 'vista-registro') document.getElementById('msg-registro').innerHTML = '';
+        if (idVista === 'vista-login') document.getElementById('msg-login').innerHTML = '';
+    }
+
+    async function registrarUsuario(e) {
+        e.preventDefault();
+        const nombre = document.getElementById('reg-nombre').value.trim();
+        const email = document.getElementById('reg-email').value.trim().toLowerCase();
+        const password = document.getElementById('reg-password').value;
+        try {
+            const { usuario, turno } = await api('/api/usuarios/registro', {
+                method: 'POST', body: JSON.stringify({ nombre, email, password }),
+            });
+            setSesion(usuario);
+            actualizarNavUsuario();
+            document.getElementById('msg-registro').innerHTML = `<div class="alert alert-success">¡Registro exitoso! Tu turno asignado es <strong>${turno.turno}</strong>.</div>`;
+            setTimeout(() => mostrarTurnoAsignado(turno.turno, turno.tipo, turno.folio), 1000);
+        } catch (err) {
+            document.getElementById('msg-registro').innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        }
+    }
+
+    async function loginUsuario(e) {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim().toLowerCase();
+        const password = document.getElementById('login-password').value;
+        try {
+            const { usuario } = await api('/api/usuarios/login', {
+                method: 'POST', body: JSON.stringify({ email, password }),
+            });
+            setSesion(usuario);
+            actualizarNavUsuario();
+            mostrarVista('vista-index');
+        } catch (err) {
+            document.getElementById('msg-login').innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        }
+    }
+
+    function cerrarSesion() {
+        localStorage.removeItem(SESION_KEY);
+        actualizarNavUsuario();
+        mostrarVista('vista-index');
+    }
+
+    function actualizarNavUsuario() {
+        const sesion = getSesion();
+        const span = document.getElementById('nav-usuario');
+        if (sesion && sesion.nombre) {
+            span.innerHTML = `Bienvenido, <strong>${sesion.nombre}</strong> <button class="btn btn-sm btn-outline-danger ms-2" onclick="cerrarSesion()">Salir</button>`;
+        } else {
+            span.innerHTML = `<button class="btn btn-sm btn-outline-primary me-2" onclick="mostrarVista('vista-login')">Iniciar Sesión</button>
+                <button class="btn btn-sm btn-primary" onclick="mostrarVista('vista-registro')">Registrarse</button>`;
+        }
+    }
+
+    async function consultarFolio(e) {
+        e.preventDefault();
+        const folio = document.getElementById('input-folio').value.trim();
+        try {
+            const turno = await api(`/api/turnos/folio/${encodeURIComponent(folio)}`);
+            mostrarTurnoAsignado(turno.turno, turno.tipo, turno.folio);
+            document.getElementById('msg-folio').innerHTML = '';
+            document.getElementById('input-folio').value = '';
+        } catch (err) {
+            document.getElementById('msg-folio').innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        }
+    }
+
+    function solicitarInfo() {
+        alert('Solicitud de información/cotización enviada.');
+        mostrarVista('vista-index');
+    }
+
+    async function generarTurnoSinCita() {
+        const turno = await api('/api/turnos', { method: 'POST', body: JSON.stringify({ tipo: 'SIN CITA' }) });
+        mostrarTurnoAsignado(turno.turno, turno.tipo, turno.folio);
+    }
+
+    function mostrarTurnoAsignado(turno, tipo, folio) {
+        document.getElementById('turno-box-texto').innerText = turno;
+        document.getElementById('turno-detalle').innerHTML = `Tipo: <strong>${tipo}</strong> | Folio: <strong>${folio}</strong>`;
+        mostrarVista('vista-turno');
+    }
+
+    window.onload = () => { actualizarNavUsuario(); };
+</script>
+</body>
+</html>
